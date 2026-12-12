@@ -10,9 +10,9 @@
       --card: #ffffff;
       --primary: #3b5bdb;
       --primary-light: #edf2ff;
-      --nlt-bg: #f0f7ff;
+      --nlt-bg: #f4f9ff;
       --nlt-border: #339af0;
-      --niv-bg: #f3f0ff;
+      --niv-bg: #f7f4ff;
       --niv-border: #7950f2;
       --krv-bg: #f2fbf5;
       --krv-border: #2f9e44;
@@ -133,7 +133,7 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-top: 8px;
       padding-top: 8px;
       border-top: 1px dashed var(--border);
@@ -143,7 +143,8 @@
     .control-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      flex-wrap: wrap;
     }
 
     select, .pill-toggle {
@@ -152,7 +153,7 @@
       color: var(--text);
       border-radius: 8px;
       padding: 4px 8px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -161,6 +162,36 @@
       background: #ebfbee;
       border-color: #2f9e44;
       color: #2b8a3e;
+    }
+
+    .pill-toggle.diff-on {
+      background: #edf2ff;
+      border-color: #4c6ef5;
+      color: #364fc7;
+    }
+
+    /* 하이라이트 색상 범례 */
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
     }
 
     main {
@@ -235,7 +266,7 @@
       padding: 11px 13px;
       border-radius: 10px;
       margin-bottom: 8px;
-      line-height: 1.65;
+      line-height: 1.75;
       font-size: 16.5px;
       font-weight: 500;
     }
@@ -264,7 +295,6 @@
 
     .text-block.speaking {
       outline: 2px solid var(--active-ring);
-      font-weight: 700;
     }
 
     .ver-tag {
@@ -280,6 +310,35 @@
     .ver-tag.nlt { background: #339af0; color: #fff; }
     .ver-tag.niv { background: #7950f2; color: #fff; }
     .ver-tag.krv { background: #2f9e44; color: #fff; }
+
+    /* 단어 비교 하이라이트 스타일 */
+    .hl-same {
+      background-color: #d3f9d8;
+      color: #1b4332;
+      padding: 1px 3px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .hl-diff-nlt {
+      background-color: #cce5ff;
+      color: #0b4f8a;
+      border-bottom: 1.5px solid #339af0;
+      padding: 1px 3px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .hl-diff-niv {
+      background-color: #e5dbff;
+      color: #4c2889;
+      border-bottom: 1.5px solid #7950f2;
+      padding: 1px 3px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .hidden { display: none !important; }
 
     /* 하단 플로팅 연속 재생 바 */
     .player-bar {
@@ -376,15 +435,15 @@
       <button class="series-chip" data-series="E" onclick="setSeries('E')">E. 닮아감 (12)</button>
     </div>
 
-    <!-- 반복·속도·한글 개역개정 컨트롤 -->
+    <!-- 반복·속도·비교하이라이트·개역개정 컨트롤 -->
     <div class="sub-controls">
       <div class="control-group">
-        <label>구절반복</label>
+        <label>반복</label>
         <select id="repeatSelect" onchange="updateSettings()">
-          <option value="1">1회씩</option>
-          <option value="3" selected>3회씩 반복</option>
-          <option value="5">5회씩 반복</option>
-          <option value="999">∞ 현재구절 무한</option>
+          <option value="1">1회</option>
+          <option value="3" selected>3회</option>
+          <option value="5">5회</option>
+          <option value="999">∞ 무한</option>
         </select>
 
         <label>간격</label>
@@ -393,9 +452,7 @@
           <option value="1500" selected>1.5초</option>
           <option value="3000">3초</option>
         </select>
-      </div>
 
-      <div class="control-group">
         <select id="rateSelect" onchange="updateSettings()">
           <option value="0.8">0.8x</option>
           <option value="0.9">0.9x</option>
@@ -403,8 +460,19 @@
           <option value="1.15">1.15x</option>
           <option value="1.25">1.25x</option>
         </select>
+      </div>
+
+      <div class="control-group">
+        <button class="pill-toggle diff-on" id="diffToggleBtn" onclick="cycleDiffMode()">비교: 공통+차이</button>
         <button class="pill-toggle on" id="koToggleBtn" onclick="toggleKorean()">개역개정 ON</button>
       </div>
+    </div>
+
+    <!-- 하이라이트 범례 -->
+    <div class="legend-bar" id="legendBar">
+      <span class="legend-item" id="legendSame"><span class="legend-swatch" style="background:#d3f9d8; border:1px solid #69db7c;"></span>공통 핵심어</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#cce5ff; border-bottom:2px solid #339af0;"></span>NLT 고유 표현</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#e5dbff; border-bottom:2px solid #7950f2;"></span>NIV 고유 표현</span>
     </div>
   </div>
 </header>
@@ -434,6 +502,7 @@
   let versionMode = 'BOTH'; // 'NLT' | 'NIV' | 'BOTH'
   let currentSeries = 'ALL';
   let showKorean = true;
+  let diffMode = 'BOTH_HL'; // 'BOTH_HL' (공통+차이) | 'DIFF_ONLY' (차이만) | 'OFF'
 
   let isPlaying = false;
   let currentIndex = 0;
@@ -443,6 +512,22 @@
   let playSessionId = 0;
 
   let completedCycles = Number(localStorage.getItem('bible60_cycles') || 0);
+
+  // 공통 핵심어 하이라이트에서 제외할 기본 기능어(불용어)
+  const STOPWORDS = new Set([
+    'a', 'an', 'the', 'and', 'or', 'but', 'nor', 'so', 'yet', 'for',
+    'in', 'on', 'at', 'to', 'from', 'by', 'with', 'about', 'into', 'through',
+    'during', 'before', 'after', 'above', 'below', 'up', 'down', 'out', 'off',
+    'over', 'under', 'of', 'as', 'if', 'when', 'while', 'where', 'than',
+    'that', 'which', 'who', 'whom', 'whose', 'this', 'these', 'those',
+    'it', 'its', 'he', 'him', 'his', 'she', 'her', 'hers',
+    'they', 'them', 'their', 'theirs', 'we', 'us', 'our', 'ours',
+    'you', 'your', 'yours', 'i', 'me', 'my', 'mine',
+    'is', 'am', 'are', 'was', 'were', 'be', 'been', 'being',
+    'have', 'has', 'had', 'having', 'do', 'does', 'did',
+    'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must',
+    'not', 'no'
+  ]);
 
   async function init() {
     updateReadCounter();
@@ -479,6 +564,33 @@
     applyFilterAndRender();
   }
 
+  function cycleDiffMode() {
+    const order = ['BOTH_HL', 'DIFF_ONLY', 'OFF'];
+    diffMode = order[(order.indexOf(diffMode) + 1) % order.length];
+
+    const btn = document.getElementById('diffToggleBtn');
+    const legendBar = document.getElementById('legendBar');
+    const legendSame = document.getElementById('legendSame');
+
+    if (diffMode === 'BOTH_HL') {
+      btn.textContent = '비교: 공통+차이';
+      btn.classList.add('diff-on');
+      legendBar.classList.remove('hidden');
+      legendSame.classList.remove('hidden');
+    } else if (diffMode === 'DIFF_ONLY') {
+      btn.textContent = '비교: 차이만';
+      btn.classList.add('diff-on');
+      legendBar.classList.remove('hidden');
+      legendSame.classList.add('hidden');
+    } else {
+      btn.textContent = '비교: OFF';
+      btn.classList.remove('diff-on');
+      legendBar.classList.add('hidden');
+    }
+
+    renderVerses();
+  }
+
   function toggleKorean() {
     showKorean = !showKorean;
     const btn = document.getElementById('koToggleBtn');
@@ -502,6 +614,89 @@
     updateStatusBar();
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // 단수/복수/소유격 등 기본 어형 정규화
+  function normalizeWord(word) {
+    let s = word.toLowerCase().replace(/[’']/g, "'");
+    if (s.endsWith("'s")) s = s.slice(0, -2);
+    if (s.length > 4) {
+      if (s.endsWith('ies')) s = s.slice(0, -3) + 'y';
+      else if (s.endsWith('es') && !s.endsWith('ses') && !s.endsWith('nes')) s = s.slice(0, -2);
+      else if (s.endsWith('s') && !s.endsWith('ss') && !s.endsWith('us') && !s.endsWith('is')) s = s.slice(0, -1);
+    }
+    return s;
+  }
+
+  function extractWordSets(text) {
+    const allSet = new Set();
+    const contentSet = new Set();
+    const tokens = String(text || '').match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) || [];
+    tokens.forEach(tok => {
+      const lower = tok.toLowerCase().replace(/[’']/g, "'");
+      const norm = normalizeWord(tok);
+      allSet.add(lower);
+      allSet.add(norm);
+      if (!STOPWORDS.has(lower) && !STOPWORDS.has(norm)) {
+        contentSet.add(norm);
+      }
+    });
+    return { allSet, contentSet };
+  }
+
+  /**
+   * NLT와 NIV 문장을 토큰 단위로 비교하여 공통 핵심어 / 고유 표현 하이라이트 HTML 생성
+   */
+  function buildHighlightedHtml(targetText, otherText, verTag) {
+    if (!targetText) return '';
+    if (diffMode === 'OFF' || !otherText) {
+      return escapeHtml(targetText);
+    }
+
+    const otherSets = extractWordSets(otherText);
+    const diffClass = verTag === 'NLT' ? 'hl-diff-nlt' : 'hl-diff-niv';
+    const parts = String(targetText).split(/(\s+)/);
+
+    return parts.map(part => {
+      if (/^\s+$/.test(part)) return part;
+
+      const match = part.match(/^([^A-Za-z0-9]*)([A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*)([^A-Za-z0-9]*)$/);
+      if (!match) return escapeHtml(part);
+
+      const prefix = escapeHtml(match[1]);
+      const coreRaw = match[2];
+      const coreEsc = escapeHtml(coreRaw);
+      const suffix = escapeHtml(match[3]);
+
+      const lower = coreRaw.toLowerCase().replace(/[’']/g, "'");
+      const norm = normalizeWord(coreRaw);
+      const isStop = STOPWORDS.has(lower) || STOPWORDS.has(norm);
+
+      // 1) 상대 역본에도 있는 핵심 단어 -> 공통 핵심어
+      if (!isStop && otherSets.contentSet.has(norm)) {
+        if (diffMode === 'BOTH_HL') {
+          return `${prefix}<span class="hl-same">${coreEsc}</span>${suffix}`;
+        }
+        return `${prefix}${coreEsc}${suffix}`;
+      }
+
+      // 2) 상대 역본에 없는 표현 -> 고유 표현 하이라이트
+      if (!otherSets.allSet.has(lower) && !otherSets.allSet.has(norm)) {
+        return `${prefix}<span class="${diffClass}">${coreEsc}</span>${suffix}`;
+      }
+
+      // 3) 양쪽에 모두 쓰인 기본 기능어
+      return `${prefix}${coreEsc}${suffix}`;
+    }).join('');
+  }
+
   function renderVerses() {
     const container = document.getElementById('verseList');
     if (!filteredVerses.length) {
@@ -515,32 +710,39 @@
       const isCardPlaying = isPlaying && idx === currentIndex;
       const koVerseText = v.krv_text || v.ko_summary || '';
 
+      const nltHtml = v.nlt_text
+        ? buildHighlightedHtml(v.nlt_text, v.niv_text, 'NLT')
+        : '(NLT 본문 준비중)';
+      const nivHtml = v.niv_text
+        ? buildHighlightedHtml(v.niv_text, v.nlt_text, 'NIV')
+        : '(NIV 본문 준비중)';
+
       return `
         <div class="verse-card ${isCardPlaying ? 'playing' : ''}" id="card-${idx}" onclick="onCardClick(${idx})">
           <div class="card-header">
             <div class="verse-meta">
-              <span class="verse-id">${v.id}</span>
-              <span class="verse-ref">${v.ref_en} (${v.ref_ko})</span>
-              <span class="verse-subtopic">· ${v.subtopic}</span>
+              <span class="verse-id">${escapeHtml(v.id)}</span>
+              <span class="verse-ref">${escapeHtml(v.ref_en)} (${escapeHtml(v.ref_ko)})</span>
+              <span class="verse-subtopic">· ${escapeHtml(v.subtopic)}</span>
             </div>
             ${isCardPlaying ? `<span class="repeat-indicator" id="rep-badge-${idx}">${currentRepeat}회째</span>` : ''}
           </div>
 
           ${showNlt ? `
             <div class="text-block nlt" id="nlt-box-${idx}">
-              <span class="ver-tag nlt">NLT</span>${v.nlt_text || '(NLT 본문 준비중)'}
+              <span class="ver-tag nlt">NLT</span>${nltHtml}
             </div>
           ` : ''}
 
           ${showNiv ? `
             <div class="text-block niv" id="niv-box-${idx}">
-              <span class="ver-tag niv">NIV</span>${v.niv_text || '(NIV 본문 준비중)'}
+              <span class="ver-tag niv">NIV</span>${nivHtml}
             </div>
           ` : ''}
 
           ${showKorean && koVerseText ? `
             <div class="text-block krv">
-              <span class="ver-tag krv">개역개정</span>${koVerseText}
+              <span class="ver-tag krv">개역개정</span>${escapeHtml(koVerseText)}
             </div>
           ` : ''}
         </div>
