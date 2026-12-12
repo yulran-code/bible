@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>네비게이토 60구절 반복 읽기 (NLT · NIV · 개역개정)</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #3b5bdb;
+      --primary-light: #edf2ff;
+      --nlt-bg: #f0f7ff;
+      --nlt-border: #339af0;
+      --niv-bg: #f3f0ff;
+      --niv-border: #7950f2;
+      --krv-bg: #f2fbf5;
+      --krv-border: #2f9e44;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --active-ring: #ff922b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 96px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 17px;
+      margin: 0;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .badge-count {
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* 3가지 영어 역본 보기 토글 */
+    .version-toggle {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e9ecef;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .version-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #495057;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .version-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* 시리즈 필터 */
+    .series-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .series-bar::-webkit-scrollbar { display: none; }
+
+    .series-chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .series-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 보조 옵션 줄 */
+    .sub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12.5px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select, .pill-toggle {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-toggle.on {
+      background: #ebfbee;
+      border-color: #2f9e44;
+      color: #2b8a3e;
+    }
+
+    main {
+      padding: 14px 16px;
+    }
+
+    .verse-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .verse-card:hover {
+      border-color: #bac8ff;
+    }
+
+    .verse-card.playing {
+      border-color: var(--active-ring);
+      box-shadow: 0 4px 16px rgba(255, 146, 43, 0.18);
+      background: #fffdf9;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .verse-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .verse-id {
+      font-size: 12px;
+      font-weight: 800;
+      background: #f1f3f5;
+      color: #495057;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .verse-ref {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .verse-subtopic {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .repeat-indicator {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e8590c;
+      background: #fff4e6;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .text-block {
+      padding: 11px 13px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      line-height: 1.65;
+      font-size: 16.5px;
+      font-weight: 500;
+    }
+
+    .text-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .text-block.nlt {
+      background: var(--nlt-bg);
+      border-left: 3.5px solid var(--nlt-border);
+    }
+
+    .text-block.niv {
+      background: var(--niv-bg);
+      border-left: 3.5px solid var(--niv-border);
+    }
+
+    .text-block.krv {
+      background: var(--krv-bg);
+      border-left: 3.5px solid var(--krv-border);
+      font-size: 15.5px;
+      color: #1b4332;
+      line-height: 1.7;
+    }
+
+    .text-block.speaking {
+      outline: 2px solid var(--active-ring);
+      font-weight: 700;
+    }
+
+    .ver-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .ver-tag.nlt { background: #339af0; color: #fff; }
+    .ver-tag.niv { background: #7950f2; color: #fff; }
+    .ver-tag.krv { background: #2f9e44; color: #fff; }
+
+    /* 하단 플로팅 연속 재생 바 */
+    .player-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 16px;
+      z-index: 60;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    .player-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .now-playing {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .now-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .now-sub {
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .player-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-circle {
+      border: none;
+      background: #334155;
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .btn-play-main {
+      border: none;
+      background: #ff922b;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="top-row">
+      <h1>📖 네비게이토 60구절 반복 읽기</h1>
+      <span class="badge-count" id="readCounter">완독 0회</span>
+    </div>
+
+    <!-- 3가지 영어 역본 보기 토글 -->
+    <div class="version-toggle" role="tablist">
+      <button class="version-btn" data-mode="NLT" onclick="setVersionMode('NLT')">NLT만 보기</button>
+      <button class="version-btn" data-mode="NIV" onclick="setVersionMode('NIV')">NIV만 보기</button>
+      <button class="version-btn active" data-mode="BOTH" onclick="setVersionMode('BOTH')">NLT + NIV 둘 다</button>
+    </div>
+
+    <!-- 시리즈 필터 -->
+    <div class="series-bar" id="seriesBar">
+      <button class="series-chip active" data-series="ALL" onclick="setSeries('ALL')">전체 (60)</button>
+      <button class="series-chip" data-series="A" onclick="setSeries('A')">A. 새 삶 (12)</button>
+      <button class="series-chip" data-series="B" onclick="setSeries('B')">B. 전파함 (12)</button>
+      <button class="series-chip" data-series="C" onclick="setSeries('C')">C. 의뢰함 (12)</button>
+      <button class="series-chip" data-series="D" onclick="setSeries('D')">D. 제자도 (12)</button>
+      <button class="series-chip" data-series="E" onclick="setSeries('E')">E. 닮아감 (12)</button>
+    </div>
+
+    <!-- 반복·속도·한글 개역개정 컨트롤 -->
+    <div class="sub-controls">
+      <div class="control-group">
+        <label>구절반복</label>
+        <select id="repeatSelect" onchange="updateSettings()">
+          <option value="1">1회씩</option>
+          <option value="3" selected>3회씩 반복</option>
+          <option value="5">5회씩 반복</option>
+          <option value="999">∞ 현재구절 무한</option>
+        </select>
+
+        <label>간격</label>
+        <select id="pauseSelect" onchange="updateSettings()">
+          <option value="500">0.5초</option>
+          <option value="1500" selected>1.5초</option>
+          <option value="3000">3초</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <select id="rateSelect" onchange="updateSettings()">
+          <option value="0.8">0.8x</option>
+          <option value="0.9">0.9x</option>
+          <option value="1.0" selected>1.0x</option>
+          <option value="1.15">1.15x</option>
+          <option value="1.25">1.25x</option>
+        </select>
+        <button class="pill-toggle on" id="koToggleBtn" onclick="toggleKorean()">개역개정 ON</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="verseList">
+  <p style="text-align:center; color:#64748b; padding:40px 0;">말씀 데이터를 불러오는 중입니다...</p>
+</main>
+
+<!-- 하단 연속 재생 컨트롤 -->
+<div class="player-bar">
+  <div class="player-inner">
+    <div class="now-playing">
+      <div class="now-title" id="nowTitle">구절을 누르거나 [연속 읽기]를 시작하세요</div>
+      <div class="now-sub" id="nowSub">NLT + NIV 동시 모드 · 3회씩 반복</div>
+    </div>
+    <div class="player-btns">
+      <button class="btn-circle" onclick="prevVerse()" title="이전 구절">⏮</button>
+      <button class="btn-play-main" id="mainPlayBtn" onclick="togglePlayAll()">▶ 연속 읽기</button>
+      <button class="btn-circle" onclick="nextVerse()" title="다음 구절">⏭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allVerses = [];
+  let filteredVerses = [];
+  let versionMode = 'BOTH'; // 'NLT' | 'NIV' | 'BOTH'
+  let currentSeries = 'ALL';
+  let showKorean = true;
+
+  let isPlaying = false;
+  let currentIndex = 0;
+  let currentRepeat = 1;
+  let activeAudio = null;
+  let pauseTimer = null;
+  let playSessionId = 0;
+
+  let completedCycles = Number(localStorage.getItem('bible60_cycles') || 0);
+
+  async function init() {
+    updateReadCounter();
+    try {
+      const res = await fetch('./verses.json?v=' + Date.now());
+      const json = await res.json();
+      allVerses = json.verses || [];
+      applyFilterAndRender();
+    } catch (e) {
+      document.getElementById('verseList').innerHTML =
+        '<p style="text-align:center; color:#e03131; padding:40px 16px;">verses.json을 불러오지 못했습니다.<br>Apps Script에서 [3️⃣ 웹앱 데이터(verses.json) GitHub 배포]를 먼저 실행해 주세요.</p>';
+    }
+  }
+
+  function setVersionMode(mode) {
+    versionMode = mode;
+    document.querySelectorAll('.version-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    renderVerses();
+    updateStatusBar();
+    if (isPlaying) {
+      startPlaybackFrom(currentIndex, 1);
+    }
+  }
+
+  function setSeries(series) {
+    stopPlayback();
+    currentSeries = series;
+    currentIndex = 0;
+    document.querySelectorAll('.series-chip').forEach(chip => {
+      chip.classList.toggle('active', chip.dataset.series === series);
+    });
+    applyFilterAndRender();
+  }
+
+  function toggleKorean() {
+    showKorean = !showKorean;
+    const btn = document.getElementById('koToggleBtn');
+    btn.classList.toggle('on', showKorean);
+    btn.textContent = showKorean ? '개역개정 ON' : '개역개정 OFF';
+    renderVerses();
+  }
+
+  function updateSettings() {
+    if (activeAudio) {
+      activeAudio.playbackRate = Number(document.getElementById('rateSelect').value);
+    }
+    updateStatusBar();
+  }
+
+  function applyFilterAndRender() {
+    filteredVerses = currentSeries === 'ALL'
+      ? allVerses
+      : allVerses.filter(v => v.series === currentSeries);
+    renderVerses();
+    updateStatusBar();
+  }
+
+  function renderVerses() {
+    const container = document.getElementById('verseList');
+    if (!filteredVerses.length) {
+      container.innerHTML = '<p style="text-align:center; color:#64748b;">표시할 구절이 없습니다.</p>';
+      return;
+    }
+
+    container.innerHTML = filteredVerses.map((v, idx) => {
+      const showNlt = (versionMode === 'NLT' || versionMode === 'BOTH');
+      const showNiv = (versionMode === 'NIV' || versionMode === 'BOTH');
+      const isCardPlaying = isPlaying && idx === currentIndex;
+      const koVerseText = v.krv_text || v.ko_summary || '';
+
+      return `
+        <div class="verse-card ${isCardPlaying ? 'playing' : ''}" id="card-${idx}" onclick="onCardClick(${idx})">
+          <div class="card-header">
+            <div class="verse-meta">
+              <span class="verse-id">${v.id}</span>
+              <span class="verse-ref">${v.ref_en} (${v.ref_ko})</span>
+              <span class="verse-subtopic">· ${v.subtopic}</span>
+            </div>
+            ${isCardPlaying ? `<span class="repeat-indicator" id="rep-badge-${idx}">${currentRepeat}회째</span>` : ''}
+          </div>
+
+          ${showNlt ? `
+            <div class="text-block nlt" id="nlt-box-${idx}">
+              <span class="ver-tag nlt">NLT</span>${v.nlt_text || '(NLT 본문 준비중)'}
+            </div>
+          ` : ''}
+
+          ${showNiv ? `
+            <div class="text-block niv" id="niv-box-${idx}">
+              <span class="ver-tag niv">NIV</span>${v.niv_text || '(NIV 본문 준비중)'}
+            </div>
+          ` : ''}
+
+          ${showKorean && koVerseText ? `
+            <div class="text-block krv">
+              <span class="ver-tag krv">개역개정</span>${koVerseText}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function onCardClick(idx) {
+    if (isPlaying && currentIndex === idx) {
+      stopPlayback();
+    } else {
+      startPlaybackFrom(idx, 1);
+    }
+  }
+
+  function togglePlayAll() {
+    if (isPlaying) {
+      stopPlayback();
+    } else {
+      startPlaybackFrom(currentIndex, 1);
+    }
+  }
+
+  function prevVerse() {
+    if (!filteredVerses.length) return;
+    const prev = (currentIndex - 1 + filteredVerses.length) % filteredVerses.length;
+    startPlaybackFrom(prev, 1);
+  }
+
+  function nextVerse() {
+    if (!filteredVerses.length) return;
+    const next = (currentIndex + 1) % filteredVerses.length;
+    startPlaybackFrom(next, 1);
+  }
+
+  function stopPlayback() {
+    playSessionId++;
+    isPlaying = false;
+    clearTimeout(pauseTimer);
+    if (activeAudio) {
+      activeAudio.pause();
+      activeAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    document.getElementById('mainPlayBtn').textContent = '▶ 연속 읽기';
+    renderVerses();
+    updateStatusBar();
+  }
+
+  async function startPlaybackFrom(index, repeatNum) {
+    if (!filteredVerses.length) return;
+    playSessionId++;
+    const session = playSessionId;
+
+    clearTimeout(pauseTimer);
+    if (activeAudio) {
+      activeAudio.pause();
+      activeAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    isPlaying = true;
+    currentIndex = index;
+    currentRepeat = repeatNum;
+    document.getElementById('mainPlayBtn').textContent = '⏹ 정지';
+
+    renderVerses();
+    updateStatusBar();
+
+    const cardEl = document.getElementById(`card-${index}`);
+    if (cardEl) {
+      cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    const verse = filteredVerses[index];
+    const pauseMs = Number(document.getElementById('pauseSelect').value);
+    const maxRepeat = Number(document.getElementById('repeatSelect').value);
+
+    if (versionMode === 'NLT' || versionMode === 'BOTH') {
+      highlightBox(`nlt-box-${index}`, true);
+      await playSingleVersion_(verse, 'NLT', session);
+      highlightBox(`nlt-box-${index}`, false);
+      if (session !== playSessionId) return;
+
+      if (versionMode === 'BOTH') {
+        await sleep_(Math.min(pauseMs, 900), session);
+        if (session !== playSessionId) return;
+      }
+    }
+
+    if (versionMode === 'NIV' || versionMode === 'BOTH') {
+      highlightBox(`niv-box-${index}`, true);
+      await playSingleVersion_(verse, 'NIV', session);
+      highlightBox(`niv-box-${index}`, false);
+      if (session !== playSessionId) return;
+    }
+
+    await sleep_(pauseMs, session);
+    if (session !== playSessionId) return;
+
+    if (currentRepeat < maxRepeat) {
+      startPlaybackFrom(index, currentRepeat + 1);
+    } else {
+      const nextIdx = index + 1;
+      if (nextIdx >= filteredVerses.length) {
+        completedCycles++;
+        localStorage.setItem('bible60_cycles', String(completedCycles));
+        updateReadCounter();
+        startPlaybackFrom(0, 1);
+      } else {
+        startPlaybackFrom(nextIdx, 1);
+      }
+    }
+  }
+
+  function highlightBox(id, on) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('speaking', on);
+  }
+
+  function sleep_(ms, session) {
+    return new Promise(resolve => {
+      pauseTimer = setTimeout(() => {
+        if (session === playSessionId) resolve();
+      }, ms);
+    });
+  }
+
+  function playSingleVersion_(verse, ver, session) {
+    return new Promise(resolve => {
+      const fileName = ver === 'NLT' ? verse.nlt_audio : verse.niv_audio;
+      const fallbackText = `${verse.ref_en}. ${ver === 'NLT' ? verse.nlt_text : verse.niv_text}`;
+      const rate = Number(document.getElementById('rateSelect').value);
+
+      if (!fileName) {
+        speakFallback_(fallbackText, rate, session, resolve);
+        return;
+      }
+
+      const audio = new Audio(`./audio/${fileName}`);
+      audio.playbackRate = rate;
+      activeAudio = audio;
+
+      audio.onended = () => {
+        activeAudio = null;
+        resolve();
+      };
+      audio.onerror = () => {
+        activeAudio = null;
+        speakFallback_(fallbackText, rate, session, resolve);
+      };
+
+      audio.play().catch(() => {
+        activeAudio = null;
+        speakFallback_(fallbackText, rate, session, resolve);
+      });
+    });
+  }
+
+  function speakFallback_(text, rate, session, done) {
+    if (!('speechSynthesis' in window)) {
+      done();
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = rate;
+    utter.onend = () => done();
+    utter.onerror = () => done();
+    window.speechSynthesis.speak(utter);
+  }
+
+  function updateStatusBar() {
+    const titleEl = document.getElementById('nowTitle');
+    const subEl = document.getElementById('nowSub');
+    const maxRep = Number(document.getElementById('repeatSelect').value);
+    const repLabel = maxRep === 999 ? '무한 반복' : `${maxRep}회씩 반복`;
+
+    if (isPlaying && filteredVerses[currentIndex]) {
+      const v = filteredVerses[currentIndex];
+      titleEl.textContent = `🔊 [${v.id}] ${v.ref_en} (${v.ref_ko}) — ${currentRepeat}회째 읽는 중`;
+    } else {
+      titleEl.textContent = '구절을 누르거나 [연속 읽기]를 시작하세요';
+    }
+    subEl.textContent = `보기: ${versionMode === 'BOTH' ? 'NLT + NIV 둘 다' : versionMode} · ${repLabel}`;
+  }
+
+  function updateReadCounter() {
+    document.getElementById('readCounter').textContent = `완독 ${completedCycles}회`;
+  }
+
+  init();
+</script>
+</body>
+</html>
