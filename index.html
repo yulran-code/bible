@@ -71,7 +71,6 @@
       border-radius: 999px;
     }
 
-    /* 3가지 영어 역본 보기 토글 */
     .version-toggle {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -99,7 +98,6 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
 
-    /* 시리즈 필터 */
     .series-bar {
       display: flex;
       gap: 6px;
@@ -127,7 +125,6 @@
       border-color: var(--primary);
     }
 
-    /* 보조 옵션 줄 */
     .sub-controls {
       display: flex;
       flex-wrap: wrap;
@@ -170,7 +167,6 @@
       color: #364fc7;
     }
 
-    /* 하이라이트 색상 범례 */
     .legend-bar {
       display: flex;
       align-items: center;
@@ -311,7 +307,6 @@
     .ver-tag.niv { background: #7950f2; color: #fff; }
     .ver-tag.krv { background: #2f9e44; color: #fff; }
 
-    /* 단어 비교 하이라이트 스타일 */
     .hl-same {
       background-color: #d3f9d8;
       color: #1b4332;
@@ -340,7 +335,6 @@
 
     .hidden { display: none !important; }
 
-    /* 하단 플로팅 연속 재생 바 */
     .player-bar {
       position: fixed;
       bottom: 0;
@@ -418,14 +412,12 @@
       <span class="badge-count" id="readCounter">완독 0회</span>
     </div>
 
-    <!-- 3가지 영어 역본 보기 토글 -->
     <div class="version-toggle" role="tablist">
       <button class="version-btn" data-mode="NLT" onclick="setVersionMode('NLT')">NLT만 보기</button>
       <button class="version-btn" data-mode="NIV" onclick="setVersionMode('NIV')">NIV만 보기</button>
       <button class="version-btn active" data-mode="BOTH" onclick="setVersionMode('BOTH')">NLT + NIV 둘 다</button>
     </div>
 
-    <!-- 시리즈 필터 -->
     <div class="series-bar" id="seriesBar">
       <button class="series-chip active" data-series="ALL" onclick="setSeries('ALL')">전체 (60)</button>
       <button class="series-chip" data-series="A" onclick="setSeries('A')">A. 새 삶 (12)</button>
@@ -435,7 +427,6 @@
       <button class="series-chip" data-series="E" onclick="setSeries('E')">E. 닮아감 (12)</button>
     </div>
 
-    <!-- 반복·속도·비교하이라이트·개역개정 컨트롤 -->
     <div class="sub-controls">
       <div class="control-group">
         <label>반복</label>
@@ -468,7 +459,6 @@
       </div>
     </div>
 
-    <!-- 하이라이트 범례 -->
     <div class="legend-bar" id="legendBar">
       <span class="legend-item" id="legendSame"><span class="legend-swatch" style="background:#d3f9d8; border:1px solid #69db7c;"></span>공통 핵심어</span>
       <span class="legend-item"><span class="legend-swatch" style="background:#cce5ff; border-bottom:2px solid #339af0;"></span>NLT 고유 표현</span>
@@ -481,7 +471,6 @@
   <p style="text-align:center; color:#64748b; padding:40px 0;">말씀 데이터를 불러오는 중입니다...</p>
 </main>
 
-<!-- 하단 연속 재생 컨트롤 -->
 <div class="player-bar">
   <div class="player-inner">
     <div class="now-playing">
@@ -499,10 +488,10 @@
 <script>
   let allVerses = [];
   let filteredVerses = [];
-  let versionMode = 'BOTH'; // 'NLT' | 'NIV' | 'BOTH'
+  let versionMode = 'BOTH';
   let currentSeries = 'ALL';
   let showKorean = true;
-  let diffMode = 'BOTH_HL'; // 'BOTH_HL' (공통+차이) | 'DIFF_ONLY' (차이만) | 'OFF'
+  let diffMode = 'BOTH_HL';
 
   let isPlaying = false;
   let currentIndex = 0;
@@ -513,7 +502,6 @@
 
   let completedCycles = Number(localStorage.getItem('bible60_cycles') || 0);
 
-  // 공통 핵심어 하이라이트에서 제외할 기본 기능어(불용어)
   const STOPWORDS = new Set([
     'a', 'an', 'the', 'and', 'or', 'but', 'nor', 'so', 'yet', 'for',
     'in', 'on', 'at', 'to', 'from', 'by', 'with', 'about', 'into', 'through',
@@ -538,7 +526,7 @@
       applyFilterAndRender();
     } catch (e) {
       document.getElementById('verseList').innerHTML =
-        '<p style="text-align:center; color:#e03131; padding:40px 16px;">verses.json을 불러오지 못했습니다.<br>Apps Script에서 [3️⃣ 웹앱 데이터(verses.json) GitHub 배포]를 먼저 실행해 주세요.</p>';
+        '<p style="text-align:center; color:#e03131; padding:40px 16px;">verses.json을 불러오지 못했습니다.</p>';
     }
   }
 
@@ -623,7 +611,6 @@
       .replace(/'/g, '&#39;');
   }
 
-  // 단수/복수/소유격 등 기본 어형 정규화
   function normalizeWord(word) {
     let s = word.toLowerCase().replace(/[’']/g, "'");
     if (s.endsWith("'s")) s = s.slice(0, -2);
@@ -651,9 +638,6 @@
     return { allSet, contentSet };
   }
 
-  /**
-   * NLT와 NIV 문장을 토큰 단위로 비교하여 공통 핵심어 / 고유 표현 하이라이트 HTML 생성
-   */
   function buildHighlightedHtml(targetText, otherText, verTag) {
     if (!targetText) return '';
     if (diffMode === 'OFF' || !otherText) {
@@ -679,7 +663,6 @@
       const norm = normalizeWord(coreRaw);
       const isStop = STOPWORDS.has(lower) || STOPWORDS.has(norm);
 
-      // 1) 상대 역본에도 있는 핵심 단어 -> 공통 핵심어
       if (!isStop && otherSets.contentSet.has(norm)) {
         if (diffMode === 'BOTH_HL') {
           return `${prefix}<span class="hl-same">${coreEsc}</span>${suffix}`;
@@ -687,12 +670,10 @@
         return `${prefix}${coreEsc}${suffix}`;
       }
 
-      // 2) 상대 역본에 없는 표현 -> 고유 표현 하이라이트
       if (!otherSets.allSet.has(lower) && !otherSets.allSet.has(norm)) {
         return `${prefix}<span class="${diffClass}">${coreEsc}</span>${suffix}`;
       }
 
-      // 3) 양쪽에 모두 쓰인 기본 기능어
       return `${prefix}${coreEsc}${suffix}`;
     }).join('');
   }
