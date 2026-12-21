@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>네비게이토 60구절 반복 읽기 (NLT · NIV · 개역개정)</title>
+  <title>네비게이토 60구절 & 주님의 사랑 (NLT · NIV · 개역개정)</title>
   <style>
     :root {
       --bg: #f4f6fb;
       --card: #ffffff;
       --primary: #3b5bdb;
       --primary-light: #edf2ff;
+      --love: #e64980;
+      --love-light: #fff0f6;
       --nlt-bg: #f4f9ff;
       --nlt-border: #339af0;
       --niv-bg: #f7f4ff;
@@ -100,6 +102,7 @@
 
     .series-bar {
       display: flex;
+      align-items: center;
       gap: 6px;
       overflow-x: auto;
       padding-bottom: 4px;
@@ -123,6 +126,26 @@
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
+    }
+
+    .series-chip.love-chip {
+      border-color: #fcc2d7;
+      background: var(--love-light);
+      color: #c2255c;
+    }
+
+    .series-chip.love-chip.active {
+      background: var(--love);
+      border-color: var(--love);
+      color: #fff;
+    }
+
+    .series-divider {
+      flex: 0 0 auto;
+      width: 1px;
+      height: 18px;
+      background: #cbd5e1;
+      margin: 0 2px;
     }
 
     .sub-controls {
@@ -194,6 +217,20 @@
       padding: 14px 16px;
     }
 
+    .subtopic-divider {
+      font-size: 13px;
+      font-weight: 800;
+      color: #a61e4d;
+      background: #fff0f6;
+      border-left: 4px solid var(--love);
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin: 18px 0 10px;
+    }
+    .subtopic-divider:first-child {
+      margin-top: 2px;
+    }
+
     .verse-card {
       background: var(--card);
       border: 1.5px solid var(--border);
@@ -236,6 +273,11 @@
       color: #495057;
       padding: 2px 7px;
       border-radius: 6px;
+    }
+
+    .verse-id.love-id {
+      background: #ffdeeb;
+      color: #a61e4d;
     }
 
     .verse-ref {
@@ -408,7 +450,7 @@
 <header>
   <div class="container">
     <div class="top-row">
-      <h1>📖 네비게이토 60구절 반복 읽기</h1>
+      <h1>📖 성경암송 & 묵상 반복 읽기</h1>
       <span class="badge-count" id="readCounter">완독 0회</span>
     </div>
 
@@ -419,7 +461,9 @@
     </div>
 
     <div class="series-bar" id="seriesBar">
-      <button class="series-chip active" data-series="ALL" onclick="setSeries('ALL')">전체 (60)</button>
+      <button class="series-chip active" data-series="TMS" id="chipTms" onclick="setSeries('TMS')">TMS 60구절</button>
+      <button class="series-chip love-chip" data-series="L" id="chipLove" onclick="setSeries('L')">💖 주님의 사랑 (20)</button>
+      <span class="series-divider" aria-hidden="true"></span>
       <button class="series-chip" data-series="A" onclick="setSeries('A')">A. 새 삶 (12)</button>
       <button class="series-chip" data-series="B" onclick="setSeries('B')">B. 전파함 (12)</button>
       <button class="series-chip" data-series="C" onclick="setSeries('C')">C. 의뢰함 (12)</button>
@@ -489,7 +533,7 @@
   let allVerses = [];
   let filteredVerses = [];
   let versionMode = 'BOTH';
-  let currentSeries = 'ALL';
+  let currentSeries = 'TMS'; // 'TMS' (60구절) | 'L' (주님의 사랑 20) | 'A'~'E'
   let showKorean = true;
   let diffMode = 'BOTH_HL';
 
@@ -523,11 +567,20 @@
       const res = await fetch('./verses.json?v=' + Date.now());
       const json = await res.json();
       allVerses = json.verses || [];
+      updateTabCounts();
       applyFilterAndRender();
     } catch (e) {
       document.getElementById('verseList').innerHTML =
         '<p style="text-align:center; color:#e03131; padding:40px 16px;">verses.json을 불러오지 못했습니다.</p>';
     }
+  }
+
+  function updateTabCounts() {
+    const tmsCount = allVerses.filter(v => v.series !== 'L').length;
+    const loveCount = allVerses.filter(v => v.series === 'L').length;
+    document.getElementById('chipTms').textContent = `TMS ${tmsCount}구절`;
+    document.getElementById('chipLove').textContent = `💖 주님의 사랑 (${loveCount})`;
+    document.getElementById('chipLove').classList.toggle('hidden', loveCount === 0);
   }
 
   function setVersionMode(mode) {
@@ -550,6 +603,7 @@
       chip.classList.toggle('active', chip.dataset.series === series);
     });
     applyFilterAndRender();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function cycleDiffMode() {
@@ -595,9 +649,11 @@
   }
 
   function applyFilterAndRender() {
-    filteredVerses = currentSeries === 'ALL'
-      ? allVerses
-      : allVerses.filter(v => v.series === currentSeries);
+    if (currentSeries === 'TMS') {
+      filteredVerses = allVerses.filter(v => v.series !== 'L');
+    } else {
+      filteredVerses = allVerses.filter(v => v.series === currentSeries);
+    }
     renderVerses();
     updateStatusBar();
   }
@@ -685,11 +741,19 @@
       return;
     }
 
+    let lastSubtopic = '';
     container.innerHTML = filteredVerses.map((v, idx) => {
       const showNlt = (versionMode === 'NLT' || versionMode === 'BOTH');
       const showNiv = (versionMode === 'NIV' || versionMode === 'BOTH');
       const isCardPlaying = isPlaying && idx === currentIndex;
+      const isLove = v.series === 'L';
       const koVerseText = v.krv_text || v.ko_summary || '';
+
+      let subtopicHeader = '';
+      if (currentSeries === 'L' && v.subtopic && v.subtopic !== lastSubtopic) {
+        lastSubtopic = v.subtopic;
+        subtopicHeader = `<div class="subtopic-divider">${escapeHtml(v.subtopic)}</div>`;
+      }
 
       const nltHtml = v.nlt_text
         ? buildHighlightedHtml(v.nlt_text, v.niv_text, 'NLT')
@@ -699,10 +763,11 @@
         : '(NIV 본문 준비중)';
 
       return `
+        ${subtopicHeader}
         <div class="verse-card ${isCardPlaying ? 'playing' : ''}" id="card-${idx}" onclick="onCardClick(${idx})">
           <div class="card-header">
             <div class="verse-meta">
-              <span class="verse-id">${escapeHtml(v.id)}</span>
+              <span class="verse-id ${isLove ? 'love-id' : ''}">${escapeHtml(v.id)}</span>
               <span class="verse-ref">${escapeHtml(v.ref_en)} (${escapeHtml(v.ref_ko)})</span>
               <span class="verse-subtopic">· ${escapeHtml(v.subtopic)}</span>
             </div>
@@ -855,7 +920,8 @@
   function playSingleVersion_(verse, ver, session) {
     return new Promise(resolve => {
       const fileName = ver === 'NLT' ? verse.nlt_audio : verse.niv_audio;
-      const fallbackText = `${verse.ref_en}. ${ver === 'NLT' ? verse.nlt_text : verse.niv_text}`;
+      const bodyText = ver === 'NLT' ? verse.nlt_text : verse.niv_text;
+      const fallbackText = bodyText ? `${verse.ref_en}. ${bodyText}` : verse.ref_en;
       const rate = Number(document.getElementById('rateSelect').value);
 
       if (!fileName) {
@@ -884,7 +950,7 @@
   }
 
   function speakFallback_(text, rate, session, done) {
-    if (!('speechSynthesis' in window)) {
+    if (!('speechSynthesis' in window) || !text) {
       done();
       return;
     }
@@ -901,6 +967,7 @@
     const subEl = document.getElementById('nowSub');
     const maxRep = Number(document.getElementById('repeatSelect').value);
     const repLabel = maxRep === 999 ? '무한 반복' : `${maxRep}회씩 반복`;
+    const tabLabel = currentSeries === 'TMS' ? 'TMS 60구절' : (currentSeries === 'L' ? '주님의 사랑' : `${currentSeries} 시리즈`);
 
     if (isPlaying && filteredVerses[currentIndex]) {
       const v = filteredVerses[currentIndex];
@@ -908,7 +975,7 @@
     } else {
       titleEl.textContent = '구절을 누르거나 [연속 읽기]를 시작하세요';
     }
-    subEl.textContent = `보기: ${versionMode === 'BOTH' ? 'NLT + NIV 둘 다' : versionMode} · ${repLabel}`;
+    subEl.textContent = `${tabLabel} · ${versionMode === 'BOTH' ? 'NLT + NIV 둘 다' : versionMode} · ${repLabel}`;
   }
 
   function updateReadCounter() {
